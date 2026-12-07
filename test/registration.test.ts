@@ -3,6 +3,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 const registered: string[] = [];
 type Handler = (args: Record<string, unknown>) => Promise<{ isError?: boolean; content: { text: string }[] }>;
 const handlers = new Map<string, Handler>();
+type Annotations = { readOnlyHint?: boolean; destructiveHint?: boolean };
+const annotationsByTool = new Map<string, Annotations>();
 let serverInfo: { description?: string } = {};
 vi.mock("@modelcontextprotocol/sdk/server/mcp.js", () => {
   return {
@@ -10,8 +12,12 @@ vi.mock("@modelcontextprotocol/sdk/server/mcp.js", () => {
       constructor(opts: { description?: string }) {
         serverInfo = opts;
       }
-      tool(name: string, _description?: string, _schema?: unknown, handler?: Handler) {
+      // Tools are registered as (name, description, schema, annotations, handler).
+      tool(name: string, ...rest: unknown[]) {
         registered.push(name);
+        const handler = rest[rest.length - 1] as Handler | undefined;
+        const annotations = rest.length >= 4 ? (rest[2] as Annotations) : undefined;
+        if (annotations) annotationsByTool.set(name, annotations);
         if (handler) handlers.set(name, handler);
       }
     },
@@ -23,6 +29,7 @@ async function register(options?: unknown): Promise<string[]> {
   vi.resetModules();
   registered.length = 0;
   handlers.clear();
+  annotationsByTool.clear();
   serverInfo = {};
   const { createServer } = await import("../src/server.js");
   createServer({} as never, options as never);
@@ -179,5 +186,30 @@ describe("createServer options", () => {
     const res = await request({ resource: "crm/Accounts", method: "POST", body: { Name: "x" } });
     expect(res.isError).toBe(true);
     expect(res.content[0].text).toContain("read-only");
+  });
+
+  it("annotates every tool, and marks list and report tools read-only", async () => {
+    const tools = await register();
+    for (const name of tools) {
+      expect(annotationsByTool.has(name), `${name} has annotations`).toBe(true);
+    }
+    for (const name of ["exact_me", "exact_divisions_list", "exact_reporting_balance_list", "exact_overdue_receivables"]) {
+      expect(annotationsByTool.get(name)?.readOnlyHint, name).toBe(true);
+    }
+    for (const name of ["exact_contacts_create", "exact_record_delete", "exact_sales_invoice_print"]) {
+      expect(annotationsByTool.get(name)?.readOnlyHint, name).toBe(false);
+    }
+    expect(annotationsByTool.get("exact_record_delete")?.destructiveHint).toBe(true);
+    // Booking an invoice and answering a quotation cannot be undone.
+    for (const name of ["exact_sales_invoice_print", "exact_quotation_accept", "exact_quotation_reject"]) {
+      expect(annotationsByTool.get(name)?.destructiveHint, name).toBe(true);
+    }
+  });
+
+  it("marks exact_request read-only only when the server is read-only", async () => {
+    await register();
+    expect(annotationsByTool.get("exact_request")?.readOnlyHint).toBe(false);
+    await register({ readOnly: true });
+    expect(annotationsByTool.get("exact_request")?.readOnlyHint).toBe(true);
   });
 });

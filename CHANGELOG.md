@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **MCP tool annotations.** Every tool now declares `readOnlyHint` / `destructiveHint` /
+  `openWorldHint`. List, report and status tools are marked read-only, so clients that require
+  approval for write-capable tools (for example Claude organisations) no longer prompt on every
+  read. `exact_request` is marked read-only only when the server runs read-only, and
+  `exact_record_delete`, invoice printing (booking) and quotation
+  accept/reject are marked destructive.
+
 ### Fixed
 
 - **Every list tool returned `{"data": []}`.** Exact answers a bare array (`{"d": [...]}`)

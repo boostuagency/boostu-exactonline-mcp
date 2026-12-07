@@ -18,6 +18,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { ExactClient } from "../api/client.js";
 import { respond, respondError } from "./respond.js";
+import { READ_ONLY_TOOL, UPDATE_TOOL, WRITE_TOOL } from "./annotations.js";
 
 export type KeyType = "guid" | "string" | "number";
 export type ResourceOp = "list" | "create" | "update";
@@ -150,6 +151,7 @@ export function registerResource(
         count: z.boolean().optional().describe("Include the total number of matches in the response"),
         division: divisionParam,
       },
+      READ_ONLY_TOOL,
       async (p) => {
         try {
           const id = (p as { id?: string }).id;
@@ -190,6 +192,7 @@ export function registerResource(
           .describe("Object of Exact property names and values, e.g. { \"Name\": \"Acme BV\", \"Status\": \"C\" }"),
         division: divisionParam,
       },
+      WRITE_TOOL,
       async (p) => {
         try {
           return respond(await client.create(def.resource, p.fields, p.division));
@@ -210,6 +213,7 @@ export function registerResource(
         fields: z.record(z.string(), z.unknown()).describe("Object of Exact property names and their new values"),
         division: divisionParam,
       },
+      UPDATE_TOOL,
       async (p) => {
         try {
           await client.update(def.resource, p.id, keyType, p.fields, p.division);

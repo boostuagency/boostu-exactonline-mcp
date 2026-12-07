@@ -12,6 +12,7 @@ import { z } from "zod";
 import type { ExactClient } from "../api/client.js";
 import { respond, respondError } from "../lib/respond.js";
 import { registerResources, type ResourceDef, type ToolOptions } from "../lib/registerResource.js";
+import { READ_ONLY_TOOL } from "../lib/annotations.js";
 
 export const RESOURCES: ResourceDef[] = [
   {
@@ -134,6 +135,7 @@ export function registerReportTools(server: McpServer, client: ExactClient, opti
       top: z.number().int().optional().describe("Maximum invoices to return (default 60)"),
       division: z.number().int().optional().describe("Division code. Defaults to the current division."),
     },
+    READ_ONLY_TOOL,
     async (p) => {
       try {
         const asOf = (p.as_of ?? new Date().toISOString().slice(0, 10)).trim();

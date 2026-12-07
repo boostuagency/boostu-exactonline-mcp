@@ -9,7 +9,8 @@ type Handler = (p: Record<string, unknown>) => Promise<unknown>;
 function capture(def: ResourceDef, listMock: ReturnType<typeof vi.fn>): Handler {
   const handlers: Record<string, Handler> = {};
   const server = {
-    tool: (name: string, _desc: string, _schema: unknown, handler: Handler) => {
+    tool: (name: string, _desc: string, _schema: unknown, ...rest: unknown[]) => {
+      const handler = rest[rest.length - 1] as Handler;
       handlers[name] = handler;
     },
   } as unknown as McpServer;

@@ -12,6 +12,7 @@ import { z } from "zod";
 import type { ExactClient } from "../api/client.js";
 import { respond, respondError } from "../lib/respond.js";
 import { readOnlyFrom, registerResources, type ResourceDef, type ToolOptions } from "../lib/registerResource.js";
+import { WRITE_TOOL } from "../lib/annotations.js";
 
 export const RESOURCES: ResourceDef[] = [
   {
@@ -82,6 +83,7 @@ export function registerDocumentTools(server: McpServer, client: ExactClient, op
       content_base64: z.string().describe("The file contents, base64 encoded, without a data: prefix"),
       division: z.number().int().optional().describe("Division code. Defaults to the current division."),
     },
+    WRITE_TOOL,
     async (p) => {
       try {
         const created = await client.create<Record<string, unknown>>(

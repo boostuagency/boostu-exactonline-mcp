@@ -15,6 +15,7 @@ import { collectionRows, type ODataCollection, type Me } from "../types/index.js
 export const ME_SELECT = "UserID,FullName,Email,LanguageCode,CurrentDivision,AccountingDivision,ServerTime,PackageCode";
 import { respond, respondError } from "../lib/respond.js";
 import { readOnlyFrom, registerResources, type ResourceDef, type ToolOptions } from "../lib/registerResource.js";
+import { DELETE_TOOL, LOCAL_READ_TOOL, READ_ONLY_TOOL } from "../lib/annotations.js";
 
 export const RESOURCES: ResourceDef[] = [
   {
@@ -69,6 +70,7 @@ export function registerSystemTools(server: McpServer, client: ExactClient, opti
     "Show the authenticated Exact Online user and the division (administration) the connection " +
       "defaults to. Call this first when you do not know which company's books you are looking at.",
     {},
+    READ_ONLY_TOOL,
     async () => {
       try {
         const res = await client.request<ODataCollection<Me>>({
@@ -94,6 +96,7 @@ export function registerSystemTools(server: McpServer, client: ExactClient, opti
       "limited number of calls per minute and per day for each app and company combination; check " +
       "this before starting a long series of calls.",
     {},
+    LOCAL_READ_TOOL,
     async () => {
       const snapshot = client.rateLimit;
       if (Object.values(snapshot).every((v) => v === undefined)) {
@@ -146,6 +149,8 @@ export function registerSystemTools(server: McpServer, client: ExactClient, opti
         .optional()
         .describe("Division code. Defaults to the current division."),
     },
+    // Only GET is accepted when the connection is read-only; otherwise it can write.
+    { readOnlyHint: readOnly, destructiveHint: !readOnly, openWorldHint: true },
     async (p) => {
       try {
         const method = p.method ?? "GET";
@@ -196,6 +201,7 @@ export function registerSystemTools(server: McpServer, client: ExactClient, opti
           .optional()
           .describe("Division code. Defaults to the current division."),
       },
+      DELETE_TOOL,
       async (p) => {
         try {
           const keyType = p.key_type ?? detectKeyType(p.id);

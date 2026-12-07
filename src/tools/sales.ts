@@ -11,6 +11,7 @@ import { z } from "zod";
 import type { ExactClient } from "../api/client.js";
 import { respond, respondError } from "../lib/respond.js";
 import { readOnlyFrom, registerResources, type ResourceDef, type ToolOptions } from "../lib/registerResource.js";
+import { IRREVERSIBLE_TOOL } from "../lib/annotations.js";
 
 export const RESOURCES: ResourceDef[] = [
   {
@@ -161,6 +162,7 @@ export function registerSalesTools(server: McpServer, client: ExactClient, optio
         .describe("Email the invoice to the customer after booking (default false)"),
       division: z.number().int().optional().describe("Division code. Defaults to the current division."),
     },
+    IRREVERSIBLE_TOOL,
     async (p) => {
       try {
         const fields: Record<string, unknown> = {
@@ -185,6 +187,7 @@ export function registerSalesTools(server: McpServer, client: ExactClient, optio
       quotation_id: z.string().describe("QuotationID (GUID) of the quotation"),
       division: z.number().int().optional().describe("Division code. Defaults to the current division."),
     },
+    IRREVERSIBLE_TOOL,
     async (p) => {
       try {
         return respond(
@@ -207,6 +210,7 @@ export function registerSalesTools(server: McpServer, client: ExactClient, optio
         .describe("ReasonCode GUID from exact_reason_codes_list explaining the rejection"),
       division: z.number().int().optional().describe("Division code. Defaults to the current division."),
     },
+    IRREVERSIBLE_TOOL,
     async (p) => {
       try {
         const fields: Record<string, unknown> = { QuotationID: p.quotation_id };
